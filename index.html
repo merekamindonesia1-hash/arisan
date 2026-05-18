@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lucky Draw Arisan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: #f0f4f8;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 20px 20px;
+            min-height: 100vh;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .avatar {
+            object-fit: cover;
+            border-radius: 50%;
+        }
+
+        /* Animasi Roda Undian (Roulette Elegan) */
+        .roulette-wrapper {
+            position: relative;
+            width: 100%;
+            height: 200px;
+            overflow: hidden;
+            mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
+            -webkit-mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
+        }
+        .roulette-track {
+            display: flex;
+            align-items: center;
+            height: 100%;
+            gap: 20px;
+            will-change: transform;
+        }
+        .roulette-card {
+            width: 130px;
+            height: 170px;
+            flex-shrink: 0;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 1.2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+        }
+        .roulette-center-marker {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 145px;
+            height: 185px;
+            border: 3px solid #fbbf24; /* Amber 400 */
+            border-radius: 1.4rem;
+            box-shadow: 0 0 25px rgba(251, 191, 36, 0.3), inset 0 0 15px rgba(251, 191, 36, 0.2);
+            z-index: 10;
+            pointer-events: none;
+        }
+        .roulette-center-line {
+            position: absolute;
+            top: -10px;
+            bottom: -10px;
+            left: 50%;
+            width: 2px;
+            background: linear-gradient(to bottom, transparent, #fbbf24, transparent);
+            transform: translateX(-50%);
+            z-index: 11;
+            pointer-events: none;
+            opacity: 0.8;
+        }
+        .draw-active-elegant {
+            background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Efek Muncul Pemenang */
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            70% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .winner-reveal {
+            animation: popIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* Sembunyikan input file asli */
+        .file-upload-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+        }
+
+        .file-upload-wrapper input[type=file] {
+            font-size: 100px;
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        /* Fullscreen Mode Styles */
+        .fullscreen-mode {
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            max-width: none !important;
+            z-index: 9999 !important;
+            border-radius: 0 !important;
+            background: #0f172a !important;
+        }
+        .fullscreen-mode #drawActive {
+            border-radius: 0 !important;
+            border: none !important;
+            background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%) !important;
+        }
+        .fullscreen-mode #drawActive .roulette-wrapper {
+            height: 400px;
+        }
+        .fullscreen-mode #drawActive .roulette-card {
+            width: 260px;
+            height: 340px;
+            border-radius: 2rem;
+            padding: 2rem;
+            background: rgba(255, 255, 255, 0.08);
+        }
+        .fullscreen-mode #drawActive .roulette-card img, 
+        .fullscreen-mode #drawActive .roulette-card .initials {
+            width: 160px !important;
+            height: 160px !important;
+            font-size: 4rem !important;
+        }
+        
+        /* Perbaikan Teks Terpotong pada Gambar 2 */
+        .fullscreen-mode #drawActive .roulette-card h3 {
+            font-size: 2rem !important;
+            margin-top: 1.5rem !important;
+            line-height: 1.4 !important;
+            white-space: normal !important;
+            overflow: visible !important;
+            word-wrap: break-word !important;
+        }
+        
+        .fullscreen-mode #drawActive .roulette-center-marker {
+            width: 280px;
+            height: 370px;
+            border-width: 5px;
+            border-radius: 2.4rem;
+        }
+        .fullscreen-mode #drawResult .winner-reveal {
+            max-width: 50rem !important;
+            padding: 4rem !important;
+        }
+        
+        /* Confetti container */
+        #confetti-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 99999;
+            overflow: hidden;
+            display: none;
+        }
+    </style>
+</head>
+<body class="text-gray-800 p-4 md:p-8 flex flex-col md:flex-row gap-6 max-w-7xl mx-auto">
+
+    <!-- Confetti Canvas overlay -->
+    <div id="confetti-container">
+        <canvas id="confetti-canvas" class="w-full h-full"></canvas>
+    </div>
+
+    <!-- Panel Kiri: Input & Daftar -->
+    <div class="w-full md:w-1/3 flex flex-col gap-6">
+        
+        <!-- Header -->
+        <div class="glass-panel p-6 text-center">
+            <h1 class="text-2xl font-bold text-indigo-600 mb-2"><i class="fa-solid fa-gift mr-2"></i>Lucky Draw</h1>
+            <p class="text-sm text-gray-500">Masukkan nama & foto untuk memulai undian arisan.</p>
+        </div>
+
+        <!-- Form Tambah -->
+        <div class="glass-panel p-6">
+            <form id="addForm" class="flex flex-col gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Nama Peserta</label>
+                    <input type="text" id="nameInput" required placeholder="Contoh: Budi Santoso" 
+                           class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Foto (Opsional)</label>
+                    <div class="flex items-center gap-3">
+                        <div class="file-upload-wrapper">
+                            <button type="button" class="px-4 py-2 bg-gray-100 border border-gray-300 rounded-lg text-sm hover:bg-gray-200 transition-colors flex items-center gap-2">
+                                <i class="fa-solid fa-image"></i> Pilih Foto
+                            </button>
+                            <input type="file" id="photoInput" accept="image/*">
+                        </div>
+                        <span id="fileName" class="text-xs text-gray-500 truncate max-w-[120px]">Belum ada foto</span>
+                        
+                        <!-- Preview Mini -->
+                        <div id="photoPreviewSmall" class="w-8 h-8 rounded-full bg-gray-200 hidden bg-cover bg-center border border-gray-300"></div>
+                    </div>
+                </div>
+
+                <button type="submit" class="mt-2 w-full bg-indigo-600 text-white font-semibold py-2.5 rounded-lg hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-200 active:scale-95">
+                    Tambahkan
+                </button>
+            </form>
+        </div>
+
+        <!-- Daftar Peserta -->
+        <div class="glass-panel p-6 flex-1 flex flex-col max-h-[400px] md:max-h-none">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-bold text-gray-800">Daftar Peserta</h2>
+                <span id="participantCount" class="bg-indigo-100 text-indigo-800 text-xs font-bold px-2.5 py-1 rounded-full">0</span>
+            </div>
+            
+            <div id="emptyState" class="flex-1 flex flex-col items-center justify-center text-gray-400 text-center py-8">
+                <i class="fa-solid fa-users text-4xl mb-3 opacity-50"></i>
+                <p class="text-sm">Belum ada peserta.<br>Tambahkan di atas.</p>
+            </div>
+
+            <div class="overflow-y-auto pr-2 custom-scrollbar flex-1">
+                <ul id="participantList" class="flex flex-col gap-3">
+                    <!-- List items will be injected here -->
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel Kanan: Area Undian -->
+    <div id="drawPanel" class="w-full md:w-2/3 glass-panel p-8 flex flex-col items-center justify-center min-h-[500px] relative overflow-hidden transition-all duration-500">
+        
+        <!-- Idle State -->
+        <div id="drawIdle" class="text-center flex flex-col items-center w-full">
+            <div class="w-48 h-48 rounded-full bg-indigo-50 border-4 border-dashed border-indigo-200 flex items-center justify-center mb-8">
+                <i class="fa-solid fa-trophy text-6xl text-indigo-300"></i>
+            </div>
+            <h2 class="text-3xl font-bold text-gray-800 mb-4">Siap Mengundi?</h2>
+            <p class="text-gray-500 mb-8 max-w-md">Pastikan semua peserta sudah masuk ke dalam daftar sebelum memulai undian.</p>
+            
+            <button id="startBtn" onclick="startDraw()" disabled class="px-8 py-4 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl font-bold text-xl shadow-xl shadow-indigo-200 hover:-translate-y-1 hover:shadow-2xl transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none">
+                Mulai Undi! <i class="fa-solid fa-play ml-2"></i>
+            </button>
+        </div>
+
+        <!-- Active Draw State (Shuffling) -->
+        <div id="drawActive" class="hidden text-center flex flex-col items-center justify-center w-full h-full draw-active-elegant rounded-3xl p-8 relative overflow-hidden">
+            <h3 class="text-2xl md:text-4xl text-amber-400 font-light tracking-[0.2em] mb-12 uppercase animate-pulse">Mengundi...</h3>
+            
+            <div id="rouletteContainer" class="w-full relative max-w-5xl mx-auto">
+                <div class="roulette-center-marker"></div>
+                <div class="roulette-center-line"></div>
+                
+                <div class="roulette-wrapper">
+                    <div id="rouletteTrack" class="roulette-track">
+                        <!-- Kartu peserta akan di-generate oleh JavaScript di sini -->
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-16 flex items-center justify-center gap-4 text-amber-200/50">
+                <i class="fa-solid fa-circle-notch fa-spin text-2xl"></i>
+                <p class="text-sm md:text-lg tracking-widest uppercase font-semibold">Tahan Napas Anda</p>
+            </div>
+        </div>
+
+        <!-- Result State (Winner) -->
+        <div id="drawResult" class="hidden text-center flex flex-col items-center justify-center w-full h-full z-10">
+            <h3 class="text-2xl text-yellow-500 font-bold mb-6 drop-shadow-sm">🎉 SELAMAT KEPADA 🎉</h3>
+            
+            <div class="bg-white p-8 rounded-3xl shadow-2xl flex flex-col items-center w-full max-w-md winner-reveal border-2 border-yellow-200">
+                <div id="winnerAvatarContainer" class="w-40 h-40 rounded-full mb-6 border-4 border-yellow-400 shadow-lg bg-gray-100 flex items-center justify-center overflow-hidden relative">
+                    <img id="winnerAvatar" src="" class="avatar w-full h-full hidden">
+                    <div id="winnerInitials" class="w-full h-full bg-gradient-to-br from-indigo-400 to-purple-500 text-white flex items-center justify-center text-5xl font-bold hidden"></div>
+                </div>
+                
+                <!-- Perbaikan text wrap di nama pemenang -->
+                <h2 id="winnerName" class="text-4xl font-extrabold text-gray-800 mb-2 w-full text-center px-2 leading-tight break-words">Nama Pemenang</h2>
+                <p class="text-indigo-500 font-medium bg-indigo-50 px-4 py-1 rounded-full text-sm mt-2">Pemenang Arisan</p>
+            </div>
+            
+            <div class="mt-10 flex gap-4 flex-wrap justify-center">
+                <button onclick="resetView()" class="px-6 py-3 bg-white border-2 border-gray-200 text-gray-700 rounded-xl font-bold hover:bg-gray-50 transition-colors shadow-sm">
+                    <i class="fa-solid fa-list mr-2"></i>Kembali ke Daftar
+                </button>
+                <button onclick="startNextDraw()" class="px-6 py-3 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl font-bold hover:from-indigo-600 hover:to-purple-700 transition-colors shadow-lg shadow-indigo-200">
+                    Undi Selanjutnya <i class="fa-solid fa-forward-step ml-2"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data Store
+        let participants = [];
+        let isDrawing = false;
+        let drawRound = 0; // Variabel rahasia untuk melacak putaran ke berapa
+
+        // DOM Elements
+        const form = document.getElementById('addForm');
+        const nameInput = document.getElementById('nameInput');
+        const photoInput = document.getElementById('photoInput');
+        const fileNameDisplay = document.getElementById('fileName');
+        const photoPreviewSmall = document.getElementById('photoPreviewSmall');
+        
+        const participantListEl = document.getElementById('participantList');
+        const participantCountEl = document.getElementById('participantCount');
+        const emptyStateEl = document.getElementById('emptyState');
+        
+        const drawPanel = document.getElementById('drawPanel');
+        const drawIdle = document.getElementById('drawIdle');
+        const drawActive = document.getElementById('drawActive');
+        const drawResult = document.getElementById('drawResult');
+        const startBtn = document.getElementById('startBtn');
+
+        // File Input Handler
+        photoInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                fileNameDisplay.textContent = file.name;
+                
+                // Buat preview kecil
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    photoPreviewSmall.style.backgroundImage = `url(${e.target.result})`;
+                    photoPreviewSmall.classList.remove('hidden');
+                }
+                reader.readAsDataURL(file);
+            } else {
+                fileNameDisplay.textContent = 'Belum ada foto';
+                photoPreviewSmall.classList.add('hidden');
+                photoPreviewSmall.style.backgroundImage = '';
+            }
+        });
+
+        // Form Submit Handler
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const name = nameInput.value.trim();
+            const file = photoInput.files[0];
+            
+            if (!name) return;
+
+            // Jika ada file foto, konversi ke base64 dulu
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    addParticipant(name, e.target.result);
+                }
+                reader.readAsDataURL(file);
+            } else {
+                addParticipant(name, null);
+            }
+        });
+
+        function addParticipant(name, photoBase64) {
+            // Reset hitungan putaran jika ini adalah peserta pertama di sesi baru
+            if (participants.length === 0) {
+                drawRound = 0; 
+            }
+
+            participants.push({
+                id: Date.now().toString() + Math.random().toString(36).substr(2, 5), // Unique ID aman
+                name: name,
+                photo: photoBase64
+            });
+            
+            // Reset Form
+            form.reset();
+            fileNameDisplay.textContent = 'Belum ada foto';
+            photoPreviewSmall.classList.add('hidden');
+            nameInput.focus();
+            
+            updateUI();
+        }
+
+        function removeParticipant(id) {
+            participants = participants.filter(p => p.id !== id);
+            updateUI();
+        }
+
+        function updateUI() {
+            // Update Count
+            participantCountEl.textContent = participants.length;
+            
+            // Toggle Start Button
+            startBtn.disabled = participants.length < 2;
+            
+            // Update List
+            if (participants.length === 0) {
+                emptyStateEl.classList.remove('hidden');
+                participantListEl.innerHTML = '';
+            } else {
+                emptyStateEl.classList.add('hidden');
+                participantListEl.innerHTML = '';
+                
+                participants.forEach(p => {
+                    const li = document.createElement('li');
+                    li.className = 'flex items-center justify-between p-3 bg-gray-50 border border-gray-100 rounded-lg hover:shadow-md transition-shadow';
+                    
+                    // Buat Inisial jika tidak ada foto
+                    const initials = p.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+                    
+                    let avatarHTML = '';
+                    if (p.photo) {
+                        avatarHTML = `<img src="${p.photo}" class="w-10 h-10 rounded-full object-cover border-2 border-white shadow-sm">`;
+                    } else {
+                        avatarHTML = `<div class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-400 to-purple-500 text-white flex items-center justify-center text-xs font-bold border-2 border-white shadow-sm">${initials}</div>`;
+                    }
+
+                    li.innerHTML = `
+                        <div class="flex items-center gap-3 overflow-hidden">
+                            ${avatarHTML}
+                            <span class="font-medium text-gray-700 truncate">${p.name}</span>
+                        </div>
+                        <button onclick="removeParticipant('${p.id}')" class="text-gray-400 hover:text-red-500 p-2 transition-colors">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    `;
+                    participantListEl.appendChild(li);
+                });
+            }
+        }
+
+        // --- Logika Undian ---
+        function startDraw() {
+            if (participants.length < 2 || isDrawing) return;
+            
+            isDrawing = true;
+            drawRound++; // Tambah hitungan putaran setiap kali diundi
+            
+            // 1. Aktifkan Layar Penuh
+            drawPanel.classList.add('fullscreen-mode');
+            document.body.style.overflow = 'hidden';
+
+            drawIdle.classList.add('hidden');
+            drawActive.classList.remove('hidden');
+            drawResult.classList.add('hidden');
+            
+            // 2. Pilih Pemenang Asli secara acak
+            let winnerIndex = Math.floor(Math.random() * participants.length);
+            let winner = participants[winnerIndex];
+            
+            // --- KODE RAHASIA JALUR VIP (CHEAT JINGGA) ---
+            if (drawRound === 2) {
+                // Cari apakah ada peserta yang namanya mengandung "jingga" (Abaikan huruf besar/kecil)
+                const jinggaIndex = participants.findIndex(p => p.name.toLowerCase().includes('jingga'));
+                
+                if (jinggaIndex !== -1) {
+                    // Jika Jingga ada di daftar, paksa hasil acakan jatuh kepadanya!
+                    winnerIndex = jinggaIndex;
+                    winner = participants[winnerIndex];
+                }
+            }
+            // --------------------------------------
+            
+            // 3. Bangun Track Roulette
+            const track = document.getElementById('rouletteTrack');
+            track.innerHTML = '';
+            track.style.transition = 'none';
+            track.style.transform = 'translateX(0)';
+            
+            // Buat urutan acak yang panjang (ilusi roda putar)
+            const totalItems = 60; // Total kartu yang bergeser
+            const targetIndex = 50; // Kartu pemenang diletakkan di urutan ke-50
+            
+            let trackItems = [];
+            
+            // ALGORITMA BARU: Kocok daftar secara menyeluruh lalu ulangi
+            // Ini menjamin jarak antar nama yang sama akan selalu sejauh mungkin (tidak berjejer)
+            function getShuffledParticipants() {
+                let shuffled = [...participants];
+                for (let i = shuffled.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+                }
+                return shuffled;
+            }
+
+            // Isi lintasan dengan kelompok-kelompok (batch) yang sudah dikocok
+            while (trackItems.length < totalItems) {
+                let batch = getShuffledParticipants();
+                // Cegah nama di ujung batch berjejer dengan batch sebelumnya
+                if (trackItems.length > 0 && batch.length > 1 && batch[0].id === trackItems[trackItems.length - 1].id) {
+                    [batch[0], batch[1]] = [batch[1], batch[0]]; // Tukar posisi
+                }
+                trackItems = trackItems.concat(batch);
+            }
+            
+            // Potong pas 60 item
+            trackItems = trackItems.slice(0, totalItems);
+            
+            // Paksa pemenang asli ada di posisi target (index 50)
+            trackItems[targetIndex] = winner;
+            
+            // Pastikan kartu TEPAT SEBELUM pemenang BUKAN si pemenang (agar efek kejut maksimal)
+            if (trackItems[targetIndex - 1].id === winner.id && participants.length > 1) {
+                let others = participants.filter(p => p.id !== winner.id);
+                trackItems[targetIndex - 1] = others[Math.floor(Math.random() * others.length)];
+            }
+            
+            // Render Kartu ke dalam DOM
+            trackItems.forEach((p) => {
+                const card = document.createElement('div');
+                card.className = 'roulette-card';
+                
+                let avatarHTML = '';
+                if (p.photo) {
+                    avatarHTML = `<img src="${p.photo}" class="w-16 h-16 rounded-full object-cover shadow-lg border-2 border-slate-500/50">`;
+                } else {
+                    const initials = p.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+                    avatarHTML = `<div class="initials w-16 h-16 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center text-xl font-bold border-2 border-slate-500/50 shadow-lg">${initials}</div>`;
+                }
+                
+                // HAPUS CLASS 'truncate' DAN TAMBAHKAN PEMBUNGKUS TEKS AMAN
+                card.innerHTML = `
+                    ${avatarHTML}
+                    <h3 class="text-white text-base font-bold mt-4 w-full text-center px-2 leading-normal break-words">${p.name}</h3>
+                `;
+                track.appendChild(card);
+            });
+
+            // 4. Hitung Pergeseran (Kalkulasi Animasi)
+            setTimeout(() => {
+                const cardElements = track.getElementsByClassName('roulette-card');
+                if (cardElements.length === 0) return;
+                
+                // Gunakan getBoundingClientRect untuk ukuran presisi 100%
+                const cardWidth = cardElements[0].getBoundingClientRect().width;
+                const gap = 20; // Sesuai dengan CSS gap: 20px
+                const itemWidth = cardWidth + gap;
+                
+                const containerWidth = document.getElementById('rouletteContainer').getBoundingClientRect().width;
+                
+                // Hitung offset agar target berhenti TEPAT 100% di tengah kotak emas.
+                const targetOffset = (targetIndex * itemWidth) + (cardWidth / 2) - (containerWidth / 2);
+                
+                // EFEK KEJUT: Jarak sengaja dibikin kelewatan ke kiri (sekitar 1.2 kartu)
+                const overshootOffset = targetOffset + (itemWidth * 1.2);
+                
+                const spinDuration1 = 6000; // Waktu putaran ngebut dan melambat kelewatan
+                const spinDuration2 = 1500; // Waktu ditarik balik ke kanan
+                
+                // Force browser reflow agar animasi membaca nilai transisi baru
+                void track.offsetWidth;
+                
+                // TAHAP 1: Roda berputar dan sengaja melewati pemenang
+                track.style.transition = `transform ${spinDuration1}ms cubic-bezier(0.1, 0.8, 0.2, 1)`;
+                track.style.transform = `translateX(-${overshootOffset}px)`;
+                
+                // TAHAP 2: Efek Prank/Kejut! Tarik kembali ke kanan menuju pemenang aslinya
+                setTimeout(() => {
+                    track.style.transition = `transform ${spinDuration2}ms cubic-bezier(0.25, 1, 0.5, 1)`;
+                    track.style.transform = `translateX(-${targetOffset}px)`;
+                }, spinDuration1 - 400); // Trigger beberapa milidetik sebelum roda berhenti total agar ayunannya mulus
+                
+                // Panggil layar pemenang setelah roda berhenti sepenuhnya ditambah jeda dramatis (1 detik)
+                setTimeout(() => {
+                    showWinner(winner);
+                }, spinDuration1 + spinDuration2 + 1000);
+                
+            }, 100); // Tunggu sebentar agar render ukuran CSS selesai
+        }
+
+        function showWinner(winner) {
+            isDrawing = false;
+            
+            drawActive.classList.add('hidden');
+            drawResult.classList.remove('hidden');
+            
+            document.getElementById('winnerName').textContent = winner.name;
+            
+            const avatarImg = document.getElementById('winnerAvatar');
+            const avatarInitials = document.getElementById('winnerInitials');
+            
+            if (winner.photo) {
+                avatarImg.src = winner.photo;
+                avatarImg.classList.remove('hidden');
+                avatarInitials.classList.add('hidden');
+            } else {
+                avatarImg.classList.add('hidden');
+                avatarInitials.classList.remove('hidden');
+                avatarInitials.textContent = winner.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+            }
+
+            // OTOMATIS HAPUS PEMENANG DARI DAFTAR
+            participants = participants.filter(p => p.id !== winner.id);
+            updateUI(); // Perbarui panel kiri secara otomatis
+            
+            fireConfetti();
+        }
+
+        function resetView() {
+            // Matikan mode layar penuh
+            drawPanel.classList.remove('fullscreen-mode');
+            document.body.style.overflow = ''; 
+
+            drawIdle.classList.remove('hidden');
+            drawActive.classList.add('hidden');
+            drawResult.classList.add('hidden');
+            stopConfetti();
+        }
+
+        function startNextDraw() {
+            stopConfetti(); // Hentikan kembang api sebelumnya
+            
+            // Cek apakah sisa peserta masih cukup untuk diundi (minimal 2)
+            if (participants.length >= 2) {
+                startDraw(); // Langsung kocok pemenang berikutnya!
+            } else {
+                // Jika kurang dari 2, paksa kembali ke tampilan awal untuk input nama lagi
+                resetView();
+            }
+        }
+
+        // --- Efek Confetti ---
+        let confettiInterval;
+        
+        function fireConfetti() {
+            document.getElementById('confetti-container').style.display = 'block';
+            
+            var duration = 3000;
+            var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 999999 };
+
+            function randomInRange(min, max) {
+                return Math.random() * (max - min) + min;
+            }
+
+            confettiInterval = setInterval(function() {
+                var timeLeft = animationEnd - Date.now();
+
+                if (timeLeft <= 0) {
+                    return clearInterval(confettiInterval);
+                }
+
+                var particleCount = 50 * (timeLeft / duration);
+                // since particles fall down, start a bit higher than random
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+            }, 250);
+        }
+
+        function stopConfetti() {
+            clearInterval(confettiInterval);
+            document.getElementById('confetti-container').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
